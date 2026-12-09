@@ -1202,7 +1202,10 @@ class Comparables(Resource):  # type: ignore[misc]
     def get(self, capture_uuid: str) -> Response:
         try:
             capture = lookyloo.capture_cache(capture_uuid, seed=session['known_private'].get(capture_uuid))
-            return make_response(comparator.get_comparables_capture(capture))
+            comparables = comparator.get_comparables_capture(capture)
+            if 'ressources' in comparables:
+                comparables['ressources'] = sorted(comparables['ressources'])
+            return make_response(comparables)
         except LookylooPrivateCapture as e:
             return make_response({'error': str(e),
                                   'details': 'Private capture, cannot load it.'}, 400)
@@ -1228,10 +1231,11 @@ class Takedown(Resource):  # type: ignore[misc]
         if not capture_uuid:
             return make_response({'error': f'Invalid request: {parameters}'}, 400)
         try:
+            capture = lookyloo.capture_cache(capture_uuid, seed=session['known_private'].get(capture_uuid))
             if parameters.get('filter'):
-                return make_response(list(lookyloo.contacts_filtered(capture_uuid)))
+                return make_response(list(lookyloo.contacts_filtered(capture)))
             else:
-                return make_response(lookyloo.contacts(capture_uuid))
+                return make_response(lookyloo.contacts(capture))
         except UUIDMissingInCache:
             return make_response({'error': 'Unable to get contacts, the UUID not in the cache yet.'}, 400)
         except Exception as e:
